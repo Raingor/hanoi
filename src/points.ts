@@ -1,5 +1,5 @@
 const STORAGE_KEY = ['cc-playground', 'points-v1'].join('-');
-const LIMIT = 10;
+const LIMIT = 100;
 interface Award { key: string; game: string; points: number; at: string }
 interface Ledger { version: 1; points: number; awards: Award[]; updatedAt: string }
 function read(): Ledger {
@@ -12,7 +12,7 @@ function read(): Ledger {
 function day(date: Date): string { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit' }).format(date); }
 function paint(panel: HTMLElement): void {
   const points = read().points;
-  panel.innerHTML = `<strong>⭐ 当前积分：${points}</strong><span>折合 ¥${(points / 100).toFixed(2)}</span><details><summary>积分规则</summary><p>每完成一局获得 1 积分；每款游戏按 UTC+8 自然日最多获得 10 积分。每累计 100 积分记为 1 元价值，仅作本地记录，不支持提现或兑换。积分仅保存在本设备当前浏览器；清理浏览器数据或更换设备、浏览器后无法读取。</p></details>`;
+  panel.innerHTML = `<strong>⭐ 当前积分：${points}</strong><span>折合 ¥${(points / 100).toFixed(2)}</span><details><summary>积分规则</summary><p>每完成一局至少获得 10 积分；每款游戏按 UTC+8 自然日最多获得 100 积分。每累计 100 积分记为 1 元价值，仅作本地记录，不支持提现或兑换。积分仅保存在本设备当前浏览器；清理浏览器数据或更换设备、浏览器后无法读取。</p></details>`;
   panel.setAttribute('aria-label', `当前积分 ${points}`);
 }
 export function mountPointsPanel(gameId: string): void {
@@ -40,8 +40,8 @@ export function awardGamePoints(gameId: string, runId: string): boolean {
     const earned = ledger.awards.filter(award => award.game === gameId && day(new Date(award.at)) === today).reduce((sum, award) => sum + award.points, 0);
     if (earned >= LIMIT) return false;
     const now = new Date().toISOString();
-    ledger.awards.push({ key, game: gameId, points: 1, at: now });
-    const next: Ledger = { version: 1, points: ledger.points + 1, awards: ledger.awards, updatedAt: now };
+    ledger.awards.push({ key, game: gameId, points: 10, at: now });
+    const next: Ledger = { version: 1, points: ledger.points + 10, awards: ledger.awards, updatedAt: now };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     document.querySelectorAll<HTMLElement>('.cc-points-panel').forEach(paint);
     return true;
