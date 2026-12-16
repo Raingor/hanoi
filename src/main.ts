@@ -1,4 +1,5 @@
 import './style.css';
+import { awardGamePoints, mountPointsPanel } from './points';
 import { icon } from './icons';
 import {
   MAX_DISKS,
@@ -32,6 +33,7 @@ let autoRunning = false;
 let autoAssisted = false;
 let clockTimer: number | undefined;
 let toastTimer: number | undefined;
+let pointsRunId = crypto.randomUUID();
 
 function elapsedSeconds(): number {
   if (game.won) return Math.floor(game.elapsedMs / 1000);
@@ -139,6 +141,7 @@ function renderShell(): void {
     <div id="toast" class="toast" role="status"></div>
     <div id="live" class="sr-only" aria-live="polite"></div>
   `;
+  mountPointsPanel('hanoi');
   app.addEventListener('click', onClick);
   document.addEventListener('keydown', onKeyDown);
   renderGame();
@@ -284,6 +287,7 @@ function finishGame(): void {
   const seconds = elapsedSeconds();
   const progress = loadProgress();
   if (!autoAssisted) {
+    awardGamePoints('hanoi', pointsRunId);
     const updated = recordWin(progress, diskCount, game.moves, seconds);
     saveProgress(updated);
   }
@@ -301,6 +305,7 @@ function resetGame(): void {
   history = [];
   autoIndex = 0;
   autoAssisted = false;
+  pointsRunId = crypto.randomUUID();
   document.querySelector('#win-root')!.innerHTML = '';
   const message = document.querySelector('#message')!;
   message.textContent = '选择一根柱子，拿起最上面的圆盘。';
