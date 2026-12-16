@@ -29,6 +29,7 @@ let history: Move[] = [];
 let autoIndex = 0;
 let autoTimer: number | undefined;
 let autoRunning = false;
+let autoAssisted = false;
 let clockTimer: number | undefined;
 let toastTimer: number | undefined;
 
@@ -282,8 +283,10 @@ function finishGame(): void {
   stopClock();
   const seconds = elapsedSeconds();
   const progress = loadProgress();
-  const updated = recordWin(progress, diskCount, game.moves, seconds);
-  saveProgress(updated);
+  if (!autoAssisted) {
+    const updated = recordWin(progress, diskCount, game.moves, seconds);
+    saveProgress(updated);
+  }
   updateControls();
   renderPegs();
   renderStats();
@@ -297,6 +300,7 @@ function resetGame(): void {
   game = createGame(diskCount);
   history = [];
   autoIndex = 0;
+  autoAssisted = false;
   document.querySelector('#win-root')!.innerHTML = '';
   const message = document.querySelector('#message')!;
   message.textContent = '选择一根柱子，拿起最上面的圆盘。';
@@ -331,6 +335,7 @@ function changeDisks(delta: number): void {
   game = createGame(diskCount);
   history = [];
   autoIndex = 0;
+  autoAssisted = false;
   document.querySelector('#win-root')!.innerHTML = '';
   document.querySelector<HTMLElement>('#disk-count')!.textContent = String(diskCount);
   document.querySelector('#message')!.textContent = `现在是 ${diskCount} 层圆盘。先观察一下，再动手。`;
@@ -348,6 +353,7 @@ function toggleAuto(): void {
     return;
   }
   autoRunning = true;
+  autoAssisted = true;
   const button = document.querySelector<HTMLButtonElement>('[data-action="auto"]')!;
   button.innerHTML = `${icon('pause')} 暂停演示`;
   button.classList.add('running');
@@ -444,14 +450,14 @@ function showWin(seconds: number): void {
         <button class="win-close" type="button" data-action="overlay-close" aria-label="关闭成绩卡">${icon('close')}</button>
         <div class="win-badge">${icon('disc')}</div>
         <p class="eyebrow">THE TOWER IS COMPLETE</p>
-        <h2 id="win-title">${perfect ? '完美的最少步数' : '圆盘排好啦'}</h2>
-        <p class="win-copy">${perfect ? '每一步都刚刚好。小熊想把这座塔收进今天的回忆里。' : '虽然不是最少步数，但你已经让整座塔稳稳落好。下一次可以更轻巧。'}</p>
+        <h2 id="win-title">${autoAssisted ? '演示完成' : perfect ? '完美的最少步数' : '圆盘排好啦'}</h2>
+        <p class="win-copy">${autoAssisted ? '这是自动演示，不计入玩家最佳纪录。' : perfect ? '每一步都刚刚好。小熊想把这座塔收进今天的回忆里。' : '虽然不是最少步数，但你已经让整座塔稳稳落好。下一次可以更轻巧。'}</p>
         <div class="win-grid">
           <div><span>完成步数</span><strong>${game.moves}</strong></div>
           <div><span>最少步数</span><strong>${minimumMoves(diskCount)}</strong></div>
           <div><span>完成时间</span><strong>${formatTime(seconds)}</strong></div>
         </div>
-        <div class="win-best">${icon('spark')} 本层最佳：${best ? `${best.moves} 步，${formatTime(best.seconds)}` : '刚刚记录'}</div>
+        <div class="win-best">${icon('spark')} 本层最佳：${best ? `${best.moves} 步，${formatTime(best.seconds)}` : autoAssisted ? '暂无玩家纪录' : '刚刚记录'}</div>
         <div class="win-actions">
           ${diskCount < MAX_DISKS ? `<button class="primary-button" type="button" data-action="overlay-more">挑战 ${diskCount + 1} 层</button>` : ''}
           <button class="secondary-button" type="button" data-action="overlay-replay">${icon('reset')} 再玩一次</button>

@@ -104,6 +104,12 @@ try {
 
     await page.reload({ waitUntil: 'networkidle' });
     check(`${label}: best result persists after reload`, await page.locator('#best-text').textContent().then(text => text.includes('7 步')));
+    await page.locator('[data-action="disk-plus"]').click();
+    const savedRecords = await page.evaluate(() => Object.fromEntries(Object.entries(localStorage)));
+    await page.locator('[data-action="auto"]').click();
+    await page.waitForSelector('.win-card', { timeout: 12000 });
+    check(`${label}: automatic demonstration is labeled as assisted`, await page.locator('#win-title').textContent().then(text => text.includes('演示完成')));
+    check(`${label}: automatic demonstration does not replace the player record`, await page.evaluate(before => Object.entries(before).every(([key, value]) => localStorage.getItem(key) === value) && JSON.stringify(Object.keys(localStorage).sort()) === JSON.stringify(Object.keys(before).sort()), savedRecords));
     check(`${label}: no horizontal overflow after reload`, await noOverflow(page));
     await context.close();
   }
